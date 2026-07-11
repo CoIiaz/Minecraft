@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Générateur de villageois — Minecraft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --dirt:#6b4a2f;
+    --dirt-dark:#4a3320;
+    --grass:#5b8c34;
+    --grass-dark:#3f6524;
+    --emerald:#29c46a;
+    --emerald-dark:#1a8f4c;
+    --stone:#8a8a8a;
+    --stone-dark:#5c5c5c;
+    --bg:#211a16;
+    --panel:#2b221c;
+    --panel-raised:#332821;
+    --cream:#f1e4c8;
+    --cream-dim:#c9b998;
+    --danger:#c14a3a;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      linear-gradient(180deg, rgba(0,0,0,0.35), rgba(0,0,0,0.55)),
+      repeating-linear-gradient(45deg, #241d18 0 2px, #221b16 2px 4px);
+    color:var(--cream);
+    font-family:'Jost', sans-serif;
+    padding:28px 16px 60px;
+  }
+  h1,h2,.pixel{
+    font-family:'Press Start 2P', monospace;
+  }
+  .wrap{max-width:920px;margin:0 auto;}
+  header{
+    text-align:center;
+    margin-bottom:28px;
+  }
+  header .eyebrow{
+    font-size:10px;
+    letter-spacing:2px;
+    color:var(--emerald);
+    font-family:'Press Start 2P', monospace;
+    margin-bottom:10px;
+  }
+  h1{
+    font-size:22px;
+    line-height:1.6;
+    margin:0 0 10px;
+    color:var(--cream);
+    text-shadow:3px 3px 0 var(--dirt-dark);
+  }
+  header p{
+    color:var(--cream-dim);
+    max-width:520px;
+    margin:0 auto;
+    font-size:14px;
+  }
+  .block{
+    background:var(--panel);
+    border:4px solid var(--dirt-dark);
+    box-shadow:inset 0 0 0 3px #000, 6px 6px 0 rgba(0,0,0,0.35);
+    border-radius:2px;
+    padding:20px;
+    margin-bottom:20px;
+    position:relative;
+  }
+  .block::before{
+    content:"";
+    position:absolute;
+    top:-4px;left:-4px;right:-4px;
+    height:8px;
+    background:repeating-linear-gradient(90deg, var(--grass) 0 8px, var(--grass-dark) 8px 16px);
+  }
+  h2{
+    font-size:12px;
+    color:var(--emerald);
+    margin:6px 0 16px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(180px,1fr));
+    gap:14px;
+  }
+  label{
+    display:block;
+    font-size:11px;
+    color:var(--cream-dim);
+    margin-bottom:6px;
+    letter-spacing:0.3px;
+  }
+  select, input[type=text], input[type=number]{
+    width:100%;
+    background:#1c1712;
+    border:2px solid var(--stone-dark);
+    color:var(--cream);
+    padding:9px 10px;
+    font-family:'Jost',sans-serif;
+    font-size:14px;
+    border-radius:2px;
+  }
+  select:focus, input:focus{
+    outline:2px solid var(--emerald);
+    outline-offset:1px;
+  }
+  .field{margin-bottom:0;}
+  .trade{
+    background:var(--panel-raised);
+    border:2px solid var(--dirt-dark);
+    border-left:5px solid var(--emerald-dark);
+    padding:16px;
+    margin-bottom:14px;
+    border-radius:2px;
+  }
+  .trade-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:12px;
+  }
+  .trade-head .num{
+    font-family:'Press Start 2P', monospace;
+    font-size:11px;
+    color:var(--emerald);
+  }
+  .item-row{
+    display:grid;
+    grid-template-columns:2fr 1fr;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  .sub-label{
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    color:var(--stone);
+    margin:14px 0 8px;
+    border-top:1px dashed #4a3f34;
+    padding-top:12px;
+  }
+  .sub-label:first-child{border-top:none;padding-top:0;margin-top:0;}
+  .btn{
+    font-family:'Press Start 2P', monospace;
+    font-size:11px;
+    padding:12px 16px;
+    border:none;
+    border-radius:2px;
+    cursor:pointer;
+    color:#fff;
+    background:var(--emerald-dark);
+    box-shadow:0 4px 0 #0f5c31;
+    transition:transform .05s;
+  }
+  .btn:active{transform:translateY(3px); box-shadow:0 1px 0 #0f5c31;}
+  .btn.secondary{
+    background:var(--stone-dark);
+    box-shadow:0 4px 0 #3a3a3a;
+  }
+  .btn.secondary:active{box-shadow:0 1px 0 #3a3a3a;}
+  .btn.danger{
+    background:var(--danger);
+    box-shadow:0 4px 0 #7c2c22;
+    font-size:10px;
+    padding:8px 12px;
+  }
+  .btn.danger:active{box-shadow:0 1px 0 #7c2c22;}
+  .btn.small{font-size:10px;padding:9px 12px;}
+  .row-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+  .checkbox-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:13px;
+    color:var(--cream-dim);
+    margin-top:4px;
+  }
+  .checkbox-row input{width:auto;}
+  .output-box{
+    background:#141010;
+    border:2px solid #000;
+    border-radius:2px;
+    padding:14px;
+    font-family:'Courier New', monospace;
+    font-size:12.5px;
+    color:#8ef0a8;
+    white-space:pre-wrap;
+    word-break:break-all;
+    line-height:1.5;
+    max-height:260px;
+    overflow-y:auto;
+  }
+  .copy-feedback{
+    font-size:12px;
+    color:var(--emerald);
+    margin-top:8px;
+    height:14px;
+  }
+  .hint{
+    font-size:11.5px;
+    color:var(--stone);
+    margin-top:10px;
+    line-height:1.5;
+  }
+  select option{background:#1c1712;}
+  ::-webkit-scrollbar{width:10px;}
+  ::-webkit-scrollbar-track{background:#1a1512;}
+  ::-webkit-scrollbar-thumb{background:var(--stone-dark);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">MINECRAFT · 1.26</div>
+    <h1>Générateur de villageois</h1>
+    <p>Configure le métier, le niveau et les échanges, puis récupère la commande /summon prête à coller en jeu.</p>
+  </header>
+
+  <div class="block" id="base-block">
+    <h2>▸ Villageois</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="profession">Métier</label>
+        <select id="profession"></select>
+      </div>
+      <div class="field">
+        <label for="biome">Apparence (biome)</label>
+        <select id="biome"></select>
+      </div>
+      <div class="field">
+        <label for="level">Niveau</label>
+        <select id="level"></select>
+      </div>
+      <div class="field">
+        <label for="customName">Nom (optionnel)</label>
+        <input type="text" id="customName" placeholder="ex : Grimbald">
+      </div>
+    </div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="invulnerable">
+      <label for="invulnerable" style="margin:0;">Invulnérable</label>
+    </div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="noAI">
+      <label for="noAI" style="margin:0;">Immobile (NoAI)</label>
+    </div>
+  </div>
+
+  <div class="block">
+    <h2>▸ Échanges</h2>
+    <div id="trades"></div>
+    <div class="row-actions">
+      <button class="btn" id="addTrade">+ Ajouter un échange</button>
+    </div>
+  </div>
+
+  <div class="block">
+    <h2>▸ Commande</h2>
+    <div class="output-box" id="output">Configure au moins un échange pour générer la commande.</div>
+    <div class="row-actions">
+      <button class="btn secondary" id="copyBtn">Copier la commande</button>
+    </div>
+    <div class="copy-feedback" id="copyFeedback"></div>
+    <div class="hint">
+      Colle la commande dans un bloc de commande ou la console (les échanges longs dépassent souvent la limite du chat).
+      Format d'objet moderne (id + count + components), compatible 1.20.5 et versions ultérieures dont 1.26.
+    </div>
+  </div>
+</div>
+
+<script>
+const PROFESSIONS = [
+  ["none","Sans métier (nitwit)"],
+  ["armorer","Armurier"],
+  ["butcher","Boucher"],
+  ["cartographer","Cartographe"],
+  ["cleric","Clerc"],
+  ["farmer","Fermier"],
+  ["fisherman","Pêcheur"],
+  ["fletcher","Fabricant de flèches"],
+  ["leatherworker","Tanneur"],
+  ["librarian","Bibliothécaire"],
+  ["mason","Maçon"],
+  ["shepherd","Berger"],
+  ["toolsmith","Forgeron d'outils"],
+  ["weaponsmith","Forgeron d'armes"]
+];
+
+const BIOMES = [
+  ["plains","Plaines"],
+  ["desert","Désert"],
+  ["jungle","Jungle"],
+  ["savanna","Savane"],
+  ["snow","Neige"],
+  ["swamp","Marécage"],
+  ["taiga","Taïga"]
+];
+
+const LEVELS = [
+  [1,"1 — Novice"],
+  [2,"2 — Apprenti"],
+  [3,"3 — Compagnon"],
+  [4,"4 — Expert"],
+  [5,"5 — Maître"]
+];
+
+const ENCHANTMENTS = [
+  "mending","unbreaking","efficiency","fortune","silk_touch","looting","infinity",
+  "power","punch","flame","sharpness","smite","bane_of_arthropods","knockback",
+  "fire_aspect","thorns","respiration","aqua_affinity","depth_strider","frost_walker",
+  "feather_falling","blast_protection","projectile_protection","fire_protection","protection",
+  "curse_of_binding","curse_of_vanishing","loyalty","riptide","channeling","impaling",
+  "multishot","piercing","quick_charge","soul_speed","swift_sneak","luck_of_the_sea","lure",
+  "sweeping_edge","vanishing_curse","binding_curse","density","breach","wind_burst"
+];
+
+const COMMON_ITEMS = [
+  "emerald","diamond","gold_ingot","iron_ingot","netherite_ingot","netherite_scrap",
+  "wheat","bread","carrot","potato","beetroot","sugar","pumpkin_pie","cake",
+  "book","enchanted_book","paper","map","compass","clock","name_tag",
+  "iron_sword","diamond_sword","netherite_sword","bow","crossbow","arrow","shield",
+  "leather","leather_boots","leather_chestplate","leather_helmet","leather_leggings",
+  "iron_boots","iron_chestplate","iron_helmet","iron_leggings",
+  "diamond_boots","diamond_chestplate","diamond_helmet","diamond_leggings",
+  "saddle","string","fishing_rod","cod","salmon","tropical_fish",
+  "brick","terracotta","glazed_terracotta","clay_ball","glass","glass_pane",
+  "sandstone","quartz","amethyst_shard","lapis_lazuli","redstone","glowstone_dust",
+  "ender_pearl","blaze_powder","gunpowder","tnt","obsidian",
+  "oak_log","spruce_log","birch_log","stick","torch","lantern","bell",
+  "totem_of_undying","elytra","trident","spyglass","recovery_compass"
+];
+
+function ensureNS(id){
+  if(!id) return "";
+  id = id.trim();
+  if(id === "") return "";
+  return id.startsWith("minecraft:") ? id : "minecraft:" + id;
+}
+
+function el(tag, attrs = {}, children = []){
+  const e = document.createElement(tag);
+  Object.entries(attrs).forEach(([k,v]) => {
+    if(k === "class") e.className = v;
+    else if(k === "text") e.textContent = v;
+    else e.setAttribute(k,v);
+  });
+  children.forEach(c => e.appendChild(c));
+  return e;
+}
+
+function buildSelect(id, options, valueKey=0, labelKey=1){
+  const sel = document.getElementById(id);
+  options.forEach(o => {
+    const opt = document.createElement("option");
+    opt.value = o[valueKey];
+    opt.textContent = o[labelKey];
+    sel.appendChild(opt);
+  });
+}
+buildSelect("profession", PROFESSIONS);
+buildSelect("biome", BIOMES);
+buildSelect("level", LEVELS);
+document.getElementById("level").value = "1";
+
+let tradeCount = 0;
+const tradesContainer = document.getElementById("trades");
+
+function itemFields(prefix, defaults){
+  const wrap = document.createElement("div");
+  const row = document.createElement("div");
+  row.className = "item-row";
+
+  const idWrap = document.createElement("div");
+  const idInput = document.createElement("input");
+  idInput.type = "text";
+  idInput.className = "item-id";
+  idInput.placeholder = "ex : emerald";
+  idInput.value = defaults.id || "";
+  idInput.setAttribute("list","item-list");
+  idWrap.appendChild(el("label",{text:"Objet"}));
+  idWrap.appendChild(idInput);
+
+  const countWrap = document.createElement("div");
+  const countInput = document.createElement("input");
+  countInput.type = "number";
+  countInput.min = "1";
+  countInput.max = "64";
+  countInput.className = "item-count";
+  countInput.value = defaults.count || 1;
+  countWrap.appendChild(el("label",{text:"Quantité"}));
+  countWrap.appendChild(countInput);
+
+  row.appendChild(idWrap);
+  row.appendChild(countWrap);
+  wrap.appendChild(row);
+
+  const enchToggleRow = document.createElement("div");
+  enchToggleRow.className = "checkbox-row";
+  const enchToggle = document.createElement("input");
+  enchToggle.type = "checkbox";
+  enchToggle.className = "ench-toggle";
+  enchToggleRow.appendChild(enchToggle);
+  enchToggleRow.appendChild(el("label",{text:"Objet enchanté", style:"margin:0;"}));
+  wrap.appendChild(enchToggleRow);
+
+  const enchRow = document.createElement("div");
+  enchRow.className = "item-row ench-row";
+  enchRow.style.display = "none";
+  enchRow.style.marginTop = "8px";
+
+  const enchIdWrap = document.createElement("div");
+  const enchIdInput = document.createElement("input");
+  enchIdInput.type = "text";
+  enchIdInput.className = "ench-id";
+  enchIdInput.placeholder = "ex : mending";
+  enchIdInput.setAttribute("list","ench-list");
+  enchIdWrap.appendChild(el("label",{text:"Enchantement"}));
+  enchIdWrap.appendChild(enchIdInput);
+
+  const enchLevelWrap = document.createElement("div");
+  const enchLevelInput = document.createElement("input");
+  enchLevelInput.type = "number";
+  enchLevelInput.min = "1";
+  enchLevelInput.max = "255";
+  enchLevelInput.value = "1";
+  enchLevelInput.className = "ench-level";
+  enchLevelWrap.appendChild(el("label",{text:"Niveau"}));
+  enchLevelWrap.appendChild(enchLevelInput);
+
+  enchRow.appendChild(enchIdWrap);
+  enchRow.appendChild(enchLevelWrap);
+  wrap.appendChild(enchRow);
+
+  enchToggle.addEventListener("change", () => {
+    enchRow.style.display = enchToggle.checked ? "grid" : "none";
+    generate();
+  });
+
+  return {wrap, idInput, countInput, enchToggle, enchIdInput, enchLevelInput};
+}
+
+function addTrade(defaults = {}){
+  tradeCount++;
+  const card = document.createElement("div");
+  card.className = "trade";
+  card.dataset.tradeId = tradeCount;
+
+  const head = document.createElement("div");
+  head.className = "trade-head";
+  head.appendChild(el("span",{class:"num",text:"ÉCHANGE " + tradeCount}));
+  const removeBtn = el("button",{class:"btn danger",text:"Retirer"});
+  removeBtn.addEventListener("click", () => { card.remove(); generate(); });
+  head.appendChild(removeBtn);
+  card.appendChild(head);
+
+  card.appendChild(el("div",{class:"sub-label",text:"Prix (ce que le joueur donne)"}));
+  const buy1 = itemFields("buy1", {id: defaults.buy1 || "emerald", count: defaults.buy1count || 1});
+  card.appendChild(buy1.wrap);
+
+  const has2 = document.createElement("div");
+  has2.className = "checkbox-row";
+  const has2Check = document.createElement("input");
+  has2Check.type = "checkbox";
+  has2Check.className = "has-second";
+  has2.appendChild(has2Check);
+  has2.appendChild(el("label",{text:"Ajouter un second objet en paiement", style:"margin:0;"}));
+  card.appendChild(has2);
+
+  const buy2 = itemFields("buy2", {id: defaults.buy2 || "", count: defaults.buy2count || 1});
+  buy2.wrap.style.display = "none";
+  card.appendChild(buy2.wrap);
+  has2Check.addEventListener("change", () => {
+    buy2.wrap.style.display = has2Check.checked ? "block" : "none";
+    generate();
+  });
+
+  card.appendChild(el("div",{class:"sub-label",text:"Objet reçu par le joueur"}));
+  const sell = itemFields("sell", {id: defaults.sell || "diamond", count: defaults.sellcount || 1});
+  card.appendChild(sell.wrap);
+
+  card.appendChild(el("div",{class:"sub-label",text:"Réglages de l'échange"}));
+  const settingsGrid = document.createElement("div");
+  settingsGrid.className = "grid";
+
+  const maxUsesWrap = document.createElement("div");
+  const maxUses = document.createElement("input");
+  maxUses.type = "number";
+  maxUses.min = "1";
+  maxUses.className = "max-uses";
+  maxUses.value = defaults.maxUses || 12;
+  maxUsesWrap.appendChild(el("label",{text:"Utilisations max"}));
+  maxUsesWrap.appendChild(maxUses);
+
+  const xpWrap = document.createElement("div");
+  const xp = document.createElement("input");
+  xp.type = "number";
+  xp.min = "0";
+  xp.className = "xp";
+  xp.value = defaults.xp !== undefined ? defaults.xp : 2;
+  xpWrap.appendChild(el("label",{text:"XP donnée au villageois"}));
+  xpWrap.appendChild(xp);
+
+  const multWrap = document.createElement("div");
+  const mult = document.createElement("input");
+  mult.type = "number";
+  mult.min = "0";
+  mult.step = "0.05";
+  mult.className = "mult";
+  mult.value = defaults.mult !== undefined ? defaults.mult : 0.05;
+  multWrap.appendChild(el("label",{text:"Multiplicateur de prix"}));
+  multWrap.appendChild(mult);
+
+  settingsGrid.appendChild(maxUsesWrap);
+  settingsGrid.appendChild(xpWrap);
+  settingsGrid.appendChild(multWrap);
+  card.appendChild(settingsGrid);
+
+  [buy1.idInput, buy1.countInput, buy1.enchIdInput, buy1.enchLevelInput,
+   buy2.idInput, buy2.countInput, buy2.enchIdInput, buy2.enchLevelInput,
+   sell.idInput, sell.countInput, sell.enchIdInput, sell.enchLevelInput,
+   maxUses, xp, mult]
+    .forEach(input => input.addEventListener("input", generate));
+
+  tradesContainer.appendChild(card);
+  generate();
+}
+
+document.getElementById("addTrade").addEventListener("click", () => addTrade());
+
+// datalist for item autocomplete
+const datalist = document.createElement("datalist");
+datalist.id = "item-list";
+COMMON_ITEMS.forEach(i => {
+  const opt = document.createElement("option");
+  opt.value = i;
+  datalist.appendChild(opt);
+});
+document.body.appendChild(datalist);
+
+const enchDatalist = document.createElement("datalist");
+enchDatalist.id = "ench-list";
+ENCHANTMENTS.forEach(i => {
+  const opt = document.createElement("option");
+  opt.value = i;
+  enchDatalist.appendChild(opt);
+});
+document.body.appendChild(enchDatalist);
+
+["profession","biome","level","customName","invulnerable","noAI"].forEach(id => {
+  document.getElementById(id).addEventListener(id === "customName" ? "input" : "change", generate);
+});
+
+function generate(){
+  const cards = [...document.querySelectorAll(".trade")];
+  const output = document.getElementById("output");
+
+  if(cards.length === 0){
+    output.textContent = "Configure au moins un échange pour générer la commande.";
+    return;
+  }
+
+  const recipes = cards.map(card => {
+    const itemInputs = card.querySelectorAll(".item-id");
+    const countInputs = card.querySelectorAll(".item-count");
+    const enchToggles = card.querySelectorAll(".ench-toggle");
+    const enchIds = card.querySelectorAll(".ench-id");
+    const enchLevels = card.querySelectorAll(".ench-level");
+    const has2 = card.querySelector(".has-second").checked;
+
+    function stack(i){
+      const id = ensureNS(itemInputs[i].value);
+      if(!id) return null;
+      const count = countInputs[i].value || 1;
+      let componentsStr = "";
+      if(enchToggles[i].checked && enchIds[i].value.trim()){
+        const enchId = ensureNS(enchIds[i].value);
+        const enchLevel = enchLevels[i].value || 1;
+        const key = id === "minecraft:enchanted_book" ? "minecraft:stored_enchantments" : "minecraft:enchantments";
+        componentsStr = `,components:{"${key}":{"${enchId}":${enchLevel}}}`;
+      }
+      return `{id:"${id}",count:${count}${componentsStr}}`;
+    }
+
+    const buy1 = stack(0);
+    const buy2 = has2 ? stack(1) : null;
+    const sellStack = stack(2);
+    const maxUses = card.querySelector(".max-uses").value || 12;
+    const xp = card.querySelector(".xp").value || 0;
+    const mult = card.querySelector(".mult").value || 0;
+
+    if(!buy1 || !sellStack) return null;
+
+    let parts = [];
+    parts.push(`buy:${buy1}`);
+    if(buy2){
+      parts.push(`buyB:${buy2}`);
+    }
+    parts.push(`sell:${sellStack}`);
+    parts.push(`maxUses:${maxUses}`);
+    parts.push(`uses:0`);
+    parts.push(`rewardExp:${xp === 0 ? "0b" : "1b"}`);
+    parts.push(`xp:${xp}`);
+    parts.push(`priceMultiplier:${mult}f`);
+
+    return `{${parts.join(",")}}`;
+  }).filter(Boolean);
+
+  if(recipes.length === 0){
+    output.textContent = "Renseigne au moins un objet acheté et un objet vendu pour chaque échange.";
+    return;
+  }
+
+  const profession = document.getElementById("profession").value;
+  const biome = document.getElementById("biome").value;
+  const level = document.getElementById("level").value;
+  const customName = document.getElementById("customName").value.trim();
+  const invulnerable = document.getElementById("invulnerable").checked;
+  const noAI = document.getElementById("noAI").checked;
+
+  let nbtParts = [];
+  nbtParts.push(`VillagerData:{profession:"minecraft:${profession}",type:"minecraft:${biome}",level:${level}}`);
+  nbtParts.push(`Offers:{Recipes:[${recipes.join(",")}]}`);
+  if(customName){
+    const escaped = customName.replace(/"/g,'\\"');
+    nbtParts.push(`CustomName:'{"text":"${escaped}"}'`);
+  }
+  if(invulnerable) nbtParts.push(`Invulnerable:1b`);
+  if(noAI) nbtParts.push(`NoAI:1b`);
+
+  const command = `/summon minecraft:villager ~ ~ ~ {${nbtParts.join(",")}}`;
+  output.textContent = command;
+}
+
+document.getElementById("copyBtn").addEventListener("click", () => {
+  const text = document.getElementById("output").textContent;
+  const feedback = document.getElementById("copyFeedback");
+  if(!text || text.startsWith("Configure") || text.startsWith("Renseigne")){
+    feedback.textContent = "Rien à copier pour le moment.";
+    setTimeout(()=>feedback.textContent="",2000);
+    return;
+  }
+  navigator.clipboard.writeText(text).then(() => {
+    feedback.textContent = "Commande copiée !";
+    setTimeout(()=>feedback.textContent="",2000);
+  }).catch(() => {
+    feedback.textContent = "Sélectionne le texte manuellement pour le copier.";
+  });
+});
+
+// initial trade
+addTrade({buy1:"emerald", buy1count:5, sell:"iron_sword", sellcount:1, maxUses:12, xp:2, mult:0.05});
+</script>
+</body>
+</html>
